@@ -257,3 +257,4 @@ it('重连丢弃旧连接的校时样本、晚到的天色和断开事件', () =
     expect(net.dayPhase()).toBe(177);
   } finally { now.mockRestore(); }
 });
+

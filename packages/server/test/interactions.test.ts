@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   emptyMap,
+  autoAttributesForLevel,
   defaultAppearance,
   FACTIONS, REGEN_DELAY_MS, SAFE_ZONE_RADIUS, TICK_MS, villagePosition,
   playerMaxHp,
@@ -126,7 +127,8 @@ describe('本村自动休息', () => {
 
   it('脱战满六秒才坐下，整秒回复，满血自动起身且不超过上限', () => {
     const w = setup(), { x, z } = villagePosition(w.map.size, 'stonewatch');
-    const hp = playerMaxHp(10, 'adventurer') - 1;
+    const maxHp = playerMaxHp(10, 'adventurer', autoAttributesForLevel('adventurer', 10));
+    const hp = maxHp - 1;
     const { id, messages } = join(w, x + 1, z, {}, hp);
     w.tick(REGEN_DELAY_MS - 1);
     expect(w.getPlayer(id)!.hp).toBe(hp);
@@ -136,7 +138,7 @@ describe('本村自动休息', () => {
     w.tick(REGEN_DELAY_MS + 999);
     expect(w.getPlayer(id)!.hp).toBe(hp);
     w.tick(REGEN_DELAY_MS + 1000);
-    expect(w.getSaveState(id)!.hp).toBe(hp + 1);
+    expect(w.getSaveState(id)!.hp).toBe(maxHp);
     w.tick(20000);
     expect(messages.filter(m => m.t === 'restPose')).toEqual([
       { t: 'restPose', id, at: { x, z } }, { t: 'restPose', id, at: null },
@@ -306,7 +308,7 @@ describe('世界交互', () => {
     w.tick(20_000);
     expect(w.getPlayer(id)!.hp).toBe(10);
     if (place === '营火') expect(w.interact(id, 'camp_test', 20_000)).toBe(true);
-    const base = Math.floor(playerMaxHp(25, 'knight') * .02);
+    const base = Math.floor(w['players'].get(id)!.maxHp * .02);
     // 四件各加 0.2 点，套装再加 4 点。第五秒刚好累计 24 点额外回复。
     for (let i = 1; i <= 5; i++) {
       w.tick(20_000 + i * 1000);

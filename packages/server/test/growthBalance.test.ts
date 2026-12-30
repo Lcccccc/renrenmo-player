@@ -218,7 +218,8 @@ describe('成长节奏与战斗', () => {
     const fight = encounter(route, 28);
     expect(fight.won).toBe(true);
     expect(fight.seconds).toBeGreaterThan(1);
-    if (route !== 'mage_staff') expect(fight.sigils).toBe(0);
+    if (route === 'blade' || route === 'knight_blade') expect(fight.sigils).toBe(1);
+    else if (route !== 'mage_staff') expect(fight.sigils).toBe(0);
     else {
       expect(fight.spells).toBeGreaterThan(0);
       expect(fight.manaSpent).toBeGreaterThan(0);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  contractBoardPosition, defaultAppearance, DROP_PICKUP_DELAY_MS, dragonStats, emptyMap, generateMap, ITEMS, levelDamage,
+  contractBoardPosition, defaultAppearance, DROP_PICKUP_DELAY_MS, dragonStats, emptyMap, generateMap, ITEMS, levelDamage, autoAttributesForLevel,
   mentorPosition, monsterDamage, monsterXp, MONSTER_COUNT, PLAYER_ATTACK_DAMAGE, PLAYER_ATTACK_INTERVAL_MS,
   playerMaxHp, questSnapshot, readQuestState, REGULAR_MONSTER_KINDS, STORY_CHAPTERS, TICK_MS,
   totalXpForLevel,
@@ -167,12 +167,14 @@ describe('成长、主线和委托', () => {
     const guardSim = new Sim(guardWorld);
     guardWorld.spawnMonster(100.5, 100.5, 'wolf', 1);
     const guardConn = new Conn();
+    const guardLevel = 10;
+    const guardMaxHp = playerMaxHp(guardLevel, 'adventurer', autoAttributesForLevel('adventurer', guardLevel));
     const guard = guardWorld.join('守卫', guardConn, 0, { x: 101.5, z: 100.5 }, undefined,
-      { battle_sigil: 1 }, null, profile(23, totalXpForLevel(8)));
+      { battle_sigil: 1 }, null, profile(23, totalXpForLevel(guardLevel)));
     expect(guardWorld.useSkill(guard, 'guard', 0)).toBe(true);
     guardSim.tick();
     expect(guardWorld.getPlayer(guard)!.hp).toBe(
-      playerMaxHp(8) - Math.max(1, Math.round(monsterDamage('wolf', 1) * .65)),
+      guardMaxHp - Math.max(1, Math.round(monsterDamage('wolf', 1) * .65)),
     );
     expect(guardConn.messages).toContainEqual(expect.objectContaining({ t: 'hit', to: guard, skillFx: { guarded: true } }));
   });
