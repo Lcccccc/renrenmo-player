@@ -116,7 +116,7 @@ export class MonsterAi {
     let budget = Math.min(AMBIENT_PATH_BUDGET, this.pathBudget);
     for (let offset = 0; offset < monsters.length; offset++) {
       const i = (this.cursor + offset) % monsters.length, m = monsters[i];
-      if (m.motion || m.dead || !m.inWorld || m.relicGuard || m.monsterKind === 'ancientDragon' || m.ai !== 'idle') continue;
+      if (m.motion || m.dead || !m.inWorld || m.relicGuard || m.monsterKind === 'ancientDragon' || m.trialId !== undefined || m.ai !== 'idle') continue;
       const observed = this.host.playersNear(m).length > 0;
       // 无人时要走到精确驻点再休眠；停在闲逛终点或驻点附近都可能永久挡住重生候选格。
       if (!observed && m.x === m.homeX && m.z === m.homeZ) continue;
@@ -228,7 +228,7 @@ export class MonsterAi {
       return;
     }
     if ((m.ai !== 'idle' && m.ai !== 'wander' && m.ai !== 'patrol' && m.ai !== 'return') ||
-      (m.ai === 'return' && distance(m.x, m.z, m.homeX, m.homeZ) > MONSTER_LEASH_RADIUS)) return;
+      (m.ai === 'return' && distance(m.x, m.z, m.homeX, m.homeZ) > this.leash(m))) return;
     // 表里没有有效目标时（闲逛、巡逻、返家）才直接咬住攻击者；已经在追击时换不换由仇恨表决定。
     this.startChase(m, attacker, now);
     m.nextThinkAt = 0;
@@ -254,6 +254,7 @@ export class MonsterAi {
 
   /** 受击、主动索敌和嘲讽都能中断脱战回复。 */
   private startChase(m: Monster, target: Player, now: number): void {
+    if (target.trialId !== m.trialId) return;
     this.unreachableUntil.get(m)?.delete(target);
     m.recovery = undefined;
     m.ai = 'chase';
@@ -320,7 +321,7 @@ export class MonsterAi {
   }
 
   private thinkChase(m: Monster, now: number): void {
-    if (distance(m.x, m.z, m.homeX, m.homeZ) > MONSTER_LEASH_RADIUS) {
+    if (distance(m.x, m.z, m.homeX, m.homeZ) > this.leash(m)) {
       this.startReturn(m, now);
       return;
     }
@@ -347,7 +348,7 @@ export class MonsterAi {
     const path = this.host.pathfinder.findPath(m.x, m.z, target.x, target.z, CHASE_PATH_EXPANSIONS);
     const acquiring = m.ai !== 'chase';
     // 绕出活动圈才能到达的路线会在途中触发返家，不能用来发起战斗。
-    if (!path || (acquiring && path.some(p => distance(p.x, p.z, m.homeX, m.homeZ) > MONSTER_LEASH_RADIUS))) {
+    if (!path || (acquiring && path.some(p => distance(p.x, p.z, m.homeX, m.homeZ) > this.leash(m)))) {
       let retries = this.unreachableUntil.get(m);
       if (!retries) {
         retries = new WeakMap();
@@ -367,8 +368,8 @@ export class MonsterAi {
   /** 开关关闭时的旧规则：一直追当前目标，目标失效就放弃。 */
   private heldTarget(m: Monster): Player | null {
     const target = this.host.findPlayer(m.targetId);
-    return target && !target.dead && target.disconnectedUntil === null && !this.host.inSafeZone(target.x, target.z) &&
-      distance(m.x, m.z, target.x, target.z) <= MONSTER_LOSE_RADIUS ? target : null;
+    return target && !target.dead && target.disconnectedUntil === null && target.trialId === m.trialId && !this.host.inSafeZone(target.x, target.z) &&
+      distance(m.x, m.z, target.x, target.z) <= (m.trialId !== undefined ? this.leash(m) : MONSTER_LOSE_RADIUS) ? target : null;
   }
 
   /** 嘲讽期间强制目标；否则按仇恨表选，候选必须在场、存活、不在安全区且没有跑出追击范围。 */
@@ -386,21 +387,26 @@ export class MonsterAi {
     return target;
   }
 
+  private leash(m: Monster): number {
+    return m.trialId !== undefined ? 80 : MONSTER_LEASH_RADIUS;
+  }
+
   private chaseable(m: Monster, playerId: number): boolean {
     const p = this.host.findPlayer(playerId);
-    return !!p && !p.dead && p.disconnectedUntil === null && !this.host.inSafeZone(p.x, p.z) &&
-      distance(m.x, m.z, p.x, p.z) <= MONSTER_LOSE_RADIUS;
+    return !!p && !p.dead && p.disconnectedUntil === null && p.trialId === m.trialId && !this.host.inSafeZone(p.x, p.z) &&
+      distance(m.x, m.z, p.x, p.z) <= (m.trialId !== undefined ? this.leash(m) : MONSTER_LOSE_RADIUS);
   }
 
   private tauntTarget(m: Monster, now: number): Player | null {
     if (m.tauntBy === null || m.tauntUntil <= now) return null;
-    return this.host.findPlayer(m.tauntBy) ?? null;
+    const p = this.host.findPlayer(m.tauntBy) ?? null;
+    return p && p.trialId === m.trialId ? p : null;
   }
 
   /** 每个 tick 都检查：贴近目标就站住，够得着就打。 */
   private fight(m: Monster, now: number): void {
     const target = this.host.findPlayer(m.targetId);
-    if (!target || target.dead || target.disconnectedUntil !== null || this.host.inSafeZone(target.x, target.z)) {
+    if (!target || target.dead || target.disconnectedUntil !== null || target.trialId !== m.trialId || this.host.inSafeZone(target.x, target.z)) {
       m.burst = undefined;
       return;
     }
@@ -600,7 +606,7 @@ export class MonsterAi {
     if (stepBack <= 0) return;
     const angle = Math.atan2(m.z - target.z, m.x - target.x);
     const x = m.x + Math.cos(angle) * stepBack, z = m.z + Math.sin(angle) * stepBack;
-    if (distance(x, z, m.homeX, m.homeZ) > MONSTER_LEASH_RADIUS) return;
+    if (distance(x, z, m.homeX, m.homeZ) > this.leash(m)) return;
     if (!this.host.pathfinder.lineOfSight(x, z, x, z) || this.host.inSafeZone(x, z)) return;
     m.x = x;
     m.z = z;
@@ -614,7 +620,7 @@ export class MonsterAi {
     if (gap <= .2) return;
     const step = Math.min(amount, gap), angle = Math.atan2(target.z - m.z, target.x - m.x);
     const x = m.x + Math.cos(angle) * step, z = m.z + Math.sin(angle) * step;
-    if (distance(x, z, m.homeX, m.homeZ) > MONSTER_LEASH_RADIUS) return;
+    if (distance(x, z, m.homeX, m.homeZ) > this.leash(m)) return;
     if (!this.host.pathfinder.lineOfSight(m.x, m.z, x, z) || !this.host.pathfinder.lineOfSight(x, z, x, z)) return;
     if (this.host.inSafeZone(x, z)) return;
     m.x = x;

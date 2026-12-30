@@ -99,9 +99,17 @@ export class BossTelegraphs {
   set(id: number, cast: BossCast | null): void {
     this.remove(id);
     if (!cast) return;
-    const geometry = cast.skill === 'slam' ? slamGeometry() : breathGeometry();
+    const isFan = cast.skill === 'breath';
+    const radius = cast.radius ?? ANCIENT_DRAGON.slam.radius;
+    const range = cast.range ?? ANCIENT_DRAGON.breath.range;
+    const halfAngle = cast.halfAngle ?? ANCIENT_DRAGON.breath.halfAngle;
+    const look = cast.skill === 'slam' ? { fill: 0xe32618, edge: 0xff9c66 }
+      : cast.skill === 'breath' ? { fill: 0xd92418, edge: 0xff9c66 }
+      : cast.skill === 'chains' ? { fill: 0x5626c9, edge: 0xc7a6ff }
+      : { fill: 0xd9801a, edge: 0xffd27a };
+    const geometry = isFan ? breathGeometry(range, halfAngle) : slamGeometry(radius);
     const material = new THREE.MeshBasicMaterial({
-      color: cast.skill === 'slam' ? 0xe32618 : 0xd92418,
+      color: look.fill,
       transparent: true,
       opacity: .2,
       depthWrite: false,
@@ -110,23 +118,24 @@ export class BossTelegraphs {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(cast.x, .065, cast.z);
     mesh.rotation.y = cast.yaw;
-    // 危险预警统一用高对比赤红填充 + 亮橙描边，不再和圣骑士/战士的金色技能混淆。
-    const outline = new THREE.LineLoop(outlineGeometry(cast.skill), new THREE.LineBasicMaterial({
-      color: 0xff9c66, transparent: true, opacity: .9, depthWrite: false,
+    // 危险预警统一用高对比赤红填充 + 亮橙描边；副本的锁魂链与召唤改用紫/琥珀色区分。
+    const outline = new THREE.LineLoop(outlineGeometry(cast.skill, radius, range, halfAngle), new THREE.LineBasicMaterial({
+      color: look.edge, transparent: true, opacity: .9, depthWrite: false,
     }));
     outline.position.y = .014;
     mesh.add(outline);
     let pulse: THREE.Mesh | undefined, pulseMat: THREE.MeshBasicMaterial | undefined;
-    if (cast.skill === 'breath') {
+    if (cast.skill === 'breath' || cast.skill === 'chains') {
       pulseMat = new THREE.MeshBasicMaterial({
-        color: 0xff4a2a, transparent: true, opacity: .18, depthWrite: false, side: THREE.DoubleSide,
+        color: look.edge, transparent: true, opacity: .18, depthWrite: false, side: THREE.DoubleSide,
       });
-      pulse = new THREE.Mesh(breathGeometry(), pulseMat);
+      pulse = new THREE.Mesh(isFan ? breathGeometry(range, halfAngle) : slamGeometry(radius), pulseMat);
       pulse.position.y = .02;
       mesh.add(pulse);
     }
     this.scene.add(mesh);
-    this.active.set(id, { mesh, outline, pulse, pulseMat, resolvesAt: cast.resolvesAt, warningMs: ANCIENT_DRAGON[cast.skill].warningMs });
+    const warningMs = cast.warningMs ?? (cast.skill === 'slam' ? ANCIENT_DRAGON.slam.warningMs : ANCIENT_DRAGON.breath.warningMs);
+    this.active.set(id, { mesh, outline, pulse, pulseMat, resolvesAt: cast.resolvesAt, warningMs });
   }
 
   update(serverNow: number): void {
@@ -161,20 +170,20 @@ export class BossTelegraphs {
   }
 }
 
-function outlineGeometry(skill: BossCast['skill']): THREE.BufferGeometry {
+function outlineGeometry(skill: BossCast['skill'], radius: number, range: number, halfAngle: number): THREE.BufferGeometry {
   const points: number[] = [];
-  if (skill === 'slam') {
-    const radius = ANCIENT_DRAGON.slam.radius, segments = 64;
-    for (let i = 0; i < segments; i++) {
-      const angle = i / segments * Math.PI * 2;
-      points.push(Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
-    }
-  } else {
-    const { range, halfAngle } = ANCIENT_DRAGON.breath, segments = 24;
+  if (skill === 'breath') {
+    const segments = 24;
     points.push(0, 0, 0);
     for (let i = 0; i <= segments; i++) {
       const angle = -halfAngle + (i / segments) * halfAngle * 2;
       points.push(Math.sin(angle) * range, 0, Math.cos(angle) * range);
+    }
+  } else {
+    const segments = 64;
+    for (let i = 0; i < segments; i++) {
+      const angle = i / segments * Math.PI * 2;
+      points.push(Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
     }
   }
   const geometry = new THREE.BufferGeometry();
@@ -182,16 +191,15 @@ function outlineGeometry(skill: BossCast['skill']): THREE.BufferGeometry {
   return geometry;
 }
 
-function slamGeometry(): THREE.RingGeometry {
-  const geometry = new THREE.RingGeometry(0, ANCIENT_DRAGON.slam.radius, 64);
+function slamGeometry(radius: number = ANCIENT_DRAGON.slam.radius): THREE.RingGeometry {
+  const geometry = new THREE.RingGeometry(0, radius, 64);
   geometry.rotateX(-Math.PI / 2);
   return geometry;
 }
 
-function breathGeometry(): THREE.BufferGeometry {
+function breathGeometry(range: number = ANCIENT_DRAGON.breath.range, halfAngle: number = ANCIENT_DRAGON.breath.halfAngle): THREE.BufferGeometry {
   const vertices: number[] = [0, 0, 0];
   const segments = 24;
-  const { range, halfAngle } = ANCIENT_DRAGON.breath;
   for (let i = 0; i <= segments; i++) {
     const angle = -halfAngle + (i / segments) * halfAngle * 2;
     vertices.push(Math.sin(angle) * range, 0, Math.cos(angle) * range);

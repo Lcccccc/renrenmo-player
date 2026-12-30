@@ -452,13 +452,20 @@ export function monsterXpMilli(level: number, elite: boolean, playerLevel: numbe
     * Math.max(0, Math.min(1, contribution)) * (1 + partyBonus));
 }
 
-export type BossSkill = 'breath' | 'slam';
+export type BossSkill = 'breath' | 'slam' | 'chains' | 'summon';
 export interface BossCast {
   skill: BossSkill;
   x: number;
   z: number;
   yaw: number;
   resolvesAt: number;
+  /** 副本守将等自定义首领可覆盖预警范围；省略时沿用远古巨龙对应技能。 */
+  radius?: number;
+  range?: number;
+  halfAngle?: number;
+  warningMs?: number;
+  /** 锁魂链等点名技能的目标实体编号，仅用于客户端提示。 */
+  targetId?: number;
 }
 
 export type BossStatus = { level: number; defeats: number } & (

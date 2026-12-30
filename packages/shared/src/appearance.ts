@@ -6,6 +6,7 @@ import {
   AVATAR_HAIR_FAMILIES,
 } from './avatarCatalog';
 import type { Faction } from './villages';
+import { COSMETICS, cosmeticDef, isCosmeticId } from './cosmetics';
 
 export {
   AVATAR_BODIES,
@@ -58,10 +59,26 @@ export interface Appearance {
   hair: string;
   /** 缺省表示旧存档，仍按名字解析原有四档肤色。 */
   skinTone?: SkinTone;
+  /** 百相戏台解锁的无属性幻化：当前装备的武器与周身光影。 */
+  cosmeticWeapon?: string;
+  cosmeticBody?: string;
+  /** 已解锁的幻化编号，按目录顺序保存，便于直接比较。 */
+  cosmeticUnlocks?: string[];
+}
+
+/** 只比较人物本体造型，用于外观修改冷却和旧模块的兼容判断。 */
+export function sameBaseAppearance(a: Appearance | undefined, b: Appearance): boolean {
+  return a?.model === b.model && a.body === b.body && a.hair === b.hair && a.skinTone === b.skinTone;
+}
+
+function sameCosmeticUnlocks(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
+  const left = a ?? [], right = b ?? [];
+  return left.length === right.length && left.every((id, index) => id === right[index]);
 }
 
 export function sameAppearance(a: Appearance | undefined, b: Appearance): boolean {
-  return a?.model === b.model && a.body === b.body && a.hair === b.hair && a.skinTone === b.skinTone;
+  return sameBaseAppearance(a, b) && a?.cosmeticWeapon === b.cosmeticWeapon &&
+    a?.cosmeticBody === b.cosmeticBody && sameCosmeticUnlocks(a?.cosmeticUnlocks, b.cosmeticUnlocks);
 }
 
 export interface CharacterProfile {
@@ -101,16 +118,33 @@ export function matchingHairstyle(model: AvatarModel, body: BodyType, current: s
 /** 已保存的造型和创建请求共用字段校验。素材缺失时，存档仍保留原造型。 */
 export function readAppearance(value: unknown): Appearance | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { model, body, hair, skinTone } = value as Record<string, unknown>;
+  const { model, body, hair, skinTone, cosmeticWeapon, cosmeticBody, cosmeticUnlocks } = value as Record<string, unknown>;
   if (model !== 'male' && model !== 'female') return null;
   if (body !== 'superhero' && body !== 'regular' && body !== 'teen') return null;
   if (typeof hair !== 'string' || !/^[a-z0-9-]{1,48}$/.test(hair)) return null;
   if (skinTone !== undefined && !isSkinTone(skinTone)) return null;
-  return { model, body, hair, ...(skinTone === undefined ? {} : { skinTone }) };
+  const weapon = cosmeticDef(typeof cosmeticWeapon === 'string' ? cosmeticWeapon : undefined, 'weapon')?.id;
+  const bodyFx = cosmeticDef(typeof cosmeticBody === 'string' ? cosmeticBody : undefined, 'body')?.id;
+  let unlocks: string[] | undefined;
+  if (Array.isArray(cosmeticUnlocks)) {
+    const set = new Set(cosmeticUnlocks.filter(isCosmeticId));
+    const ordered = COSMETICS.map(def => def.id).filter(id => set.has(id));
+    if (ordered.length) unlocks = ordered;
+  }
+  return {
+    model, body, hair,
+    ...(skinTone === undefined ? {} : { skinTone }),
+    ...(weapon ? { cosmeticWeapon: weapon } : {}),
+    ...(bodyFx ? { cosmeticBody: bodyFx } : {}),
+    ...(unlocks ? { cosmeticUnlocks: unlocks } : {}),
+  };
 }
 
 export function appearanceAvailable(appearance: Appearance): boolean {
   return (appearance.skinTone === undefined || isSkinTone(appearance.skinTone)) &&
+    (appearance.cosmeticWeapon === undefined || !!cosmeticDef(appearance.cosmeticWeapon, 'weapon')) &&
+    (appearance.cosmeticBody === undefined || !!cosmeticDef(appearance.cosmeticBody, 'body')) &&
+    (appearance.cosmeticUnlocks === undefined || appearance.cosmeticUnlocks.every(isCosmeticId)) &&
     bodyAvailable(appearance.model, appearance.body) &&
     hairAvailable(appearance.model, appearance.body, appearance.hair);
 }

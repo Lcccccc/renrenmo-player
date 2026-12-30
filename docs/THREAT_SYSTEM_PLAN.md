@@ -70,7 +70,7 @@
 | 场景 | 资格 |
 | --- | --- |
 | 精锐 | 有效参战者中累计伤害第一名及其队友，另加贡献分占比至少 5% 的有效参战者 |
-| 试炼场 | 仅击杀者本人 |
+| 试炼场 | 副本击杀时仍在会话内的全体有效成员（中途离开或断线者移出） |
 | 巨龙 | 累计伤害达到最大生命 1% 且最后 60 秒内命中过，或贡献分占比达到 5% 且最后 60 秒内有伤害或有效承伤 |
 | 巨龙无人达标 | 按最后 60 秒内命中者的本场累计伤害抽一名装备候选，无个人奖励、主线或「猎首」进度 |
 
@@ -102,3 +102,4 @@
 仇恨和奖励规则在 `shared/src/threat.ts`、`shared/src/loot.ts`、`shared/src/monsters.ts`。脱战回复参数在 `shared/src/constants.ts` 的 `MONSTER_RECOVERY`。服务器通过 `server/src/monsterAi.ts` 和 `server/src/world.ts` 选择目标并处理回血，通过 `server/src/contributions.ts` 与 `server/src/dragonChallenge.ts` 固定本场结果。客户端在 `client/src/threatMeter.ts` 生成提示，在 `client/src/game.ts` 处理目标与过期时间。
 
 `THREAT_ENABLED` 控制战斗仇恨与嘲讽，不改变贡献分与奖励资格。发布回退需保持客户端与服务端协议一致。测试覆盖见[本次验收](acceptance/threat-v0.26.0.md)。
+

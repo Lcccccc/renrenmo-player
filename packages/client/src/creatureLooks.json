@@ -45,15 +45,15 @@
   ],
   "ancientDragon": [
     { "level": 20, "model": "dragonYoung", "scale": 0.94 },
-    { "level": 21, "model": "dragonYoung", "scale": 0.98, "tone": "#71ba95", "glow": 0.04 },
-    { "level": 22, "model": "dragonYoung", "scale": 1.02, "tone": "#dba75b", "glow": 0.06 },
-    { "level": 23, "model": "dragonYoung", "scale": 1.06, "tone": "#6aa9e0", "glow": 0.08 },
-    { "level": 24, "model": "dragonYoung", "scale": 1.10, "tone": "#db797c", "glow": 0.10 },
-    { "level": 25, "scale": 1.00, "tone": "#6888bd", "accent": "#b98565", "glow": 0.10 },
-    { "level": 26, "scale": 1.04, "tone": "#77ccb6", "accent": "#5e6d9d", "glow": 0.12 },
-    { "level": 27, "scale": 1.08, "tone": "#ae8bea", "accent": "#b86889", "glow": 0.15 },
-    { "level": 28, "scale": 1.12, "tone": "#8acfff", "accent": "#5169b0", "glow": 0.19 },
-    { "level": 29, "scale": 1.16, "tone": "#ef7972", "accent": "#604b80", "glow": 0.23 },
-    { "level": 30, "scale": 1.20, "tone": "#ffbc59", "accent": "#9c3949", "glow": 0.32 }
+    { "level": 21, "model": "dragonYoung", "scale": 0.98, "tone": "#3a332c", "accent": "#b85f2c", "glow": 0.04 },
+    { "level": 22, "model": "dragonYoung", "scale": 1.02, "tone": "#3e352c", "accent": "#c47330", "glow": 0.06 },
+    { "level": 23, "model": "dragonYoung", "scale": 1.06, "tone": "#3b342d", "accent": "#cc7f38", "glow": 0.08 },
+    { "level": 24, "model": "dragonYoung", "scale": 1.10, "tone": "#40322b", "accent": "#c15b2f", "glow": 0.10 },
+    { "level": 25, "scale": 1.00, "tone": "#3d352e", "accent": "#d1803a", "glow": 0.10 },
+    { "level": 26, "scale": 1.04, "tone": "#3b342d", "accent": "#d68f3e", "glow": 0.12 },
+    { "level": 27, "scale": 1.08, "tone": "#42342c", "accent": "#c96a32", "glow": 0.15 },
+    { "level": 28, "scale": 1.12, "tone": "#40372e", "accent": "#dc9a45", "glow": 0.19 },
+    { "level": 29, "scale": 1.16, "tone": "#46332b", "accent": "#d96c32", "glow": 0.23 },
+    { "level": 30, "scale": 1.20, "tone": "#45382c", "accent": "#ffb347", "glow": 0.32 }
   ]
 }

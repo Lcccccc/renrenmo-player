@@ -97,7 +97,7 @@ export class ActionBar {
   private bindings = defaultBindings();
   private storageKey = '';
   private classId: CharacterClass = 'adventurer';
-  /** 未收到天赋状态前不做已学校验，避免旧规则房间无法使用技能。 */
+  /** 未收到天赋状态前不做已学校验，避免旧规则角色无法使用技能。 */
   private learned: Set<SkillId> | null = null;
   private dragFrom: number | undefined;
   private selected = 0;

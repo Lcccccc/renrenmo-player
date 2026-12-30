@@ -47,8 +47,11 @@ const fragmentShader = `
 export class WeaponEnchantEffect {
   private readonly points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private readonly still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
+  private readonly basePower: number;
+  private readonly baseRadius: number;
 
-  constructor(object: THREE.Object3D, edge: WeaponEdge, kind: WeaponKind, enchantment: Enchantment, legendary: boolean) {
+  constructor(object: THREE.Object3D, edge: WeaponEdge, kind: WeaponKind, enchantment: Enchantment, legendary: boolean,
+    cosmetic?: { color: number; core: number }) {
     const start = edge.inner.clone(), tip = edge.tip.clone();
     if (kind === 'pistol') {
       const muzzle = object.getObjectByName('Muzzle');
@@ -58,10 +61,12 @@ export class WeaponEnchantEffect {
       }
     } else if (kind === 'hammer') start.lerp(tip, .58);
     const axis = tip.sub(start);
+    this.basePower = +legendary;
+    this.baseRadius = kind === 'pistol' ? .055 : .085;
     const material = new THREE.ShaderMaterial({
-      uniforms: { age: { value: .37 }, power: { value: +legendary }, surge: { value: 0 }, reduced: { value: 0 }, halfHeight: { value: 400 },
-        radius: { value: kind === 'pistol' ? .055 : .085 }, tint: { value: new THREE.Color(enchantment.color) },
-        core: { value: new THREE.Color(enchantment.core) } },
+      uniforms: { age: { value: .37 }, power: { value: this.basePower + (cosmetic ? 1 : 0) }, surge: { value: 0 }, reduced: { value: 0 }, halfHeight: { value: 400 },
+        radius: { value: this.baseRadius * (cosmetic ? 1.45 : 1) }, tint: { value: new THREE.Color(cosmetic?.color ?? enchantment.color) },
+        core: { value: new THREE.Color(cosmetic?.core ?? enchantment.core) } },
       vertexShader, fragmentShader, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
     });
     this.points = new THREE.Points(geometry, material);
@@ -81,6 +86,17 @@ export class WeaponEnchantEffect {
   }
 
   strike(): void { if (!this.still) this.points.material.uniforms.surge.value = 1; }
+
+  /** 切换武器幻化颜色；传 null 恢复物品原本的附魔光效。 */
+  setCosmetic(cosmetic: { color: number; core: number } | null): void {
+    const uniforms = this.points.material.uniforms;
+    uniforms.power.value = this.basePower + (cosmetic ? 1 : 0);
+    uniforms.radius.value = this.baseRadius * (cosmetic ? 1.45 : 1);
+    if (cosmetic) {
+      uniforms.tint.value.setHex(cosmetic.color);
+      uniforms.core.value.setHex(cosmetic.core);
+    }
+  }
 
   setReduced(reduced: boolean): void { this.points.material.uniforms.reduced.value = +(reduced || this.still); }
 

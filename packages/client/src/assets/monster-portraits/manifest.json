@@ -6,11 +6,11 @@
   "sourceFiles": [
     {
       "file": "tools/models/package.json",
-      "sha256": "db899437a9b36e41baea16c6186b4eb3380cc5190e82b0e887bd1229f4563707"
+      "sha256": "113f683c9d3af4b5ffcdb706eda87ea4581a8abfcd012459d26d6ffe986e9bef"
     },
     {
       "file": "tools/models/build-portraits.mjs",
-      "sha256": "9f250beb810357a6c1f05e2799bb117147b53bc5beb7559d84048577c556442a"
+      "sha256": "fb6a2db927b72f004d2f0bad86bd3c777299599efba71937c4dafb6ab859e8f8"
     },
     {
       "file": "tools/models/portrait-settings.mjs",
@@ -18,7 +18,7 @@
     },
     {
       "file": "tools/models/portrait-scene.ts",
-      "sha256": "61eddb14ccf0bfc691c839106080849542307da2479df14788850f9a5bd82fc2"
+      "sha256": "28ac4ba9295f7482eba766280d9f8990c272793d149068f4df8e6124bce21f62"
     },
     {
       "file": "packages/client/src/creatureMaterials.ts",
@@ -34,7 +34,7 @@
     },
     {
       "file": "packages/client/src/creatureLooks.json",
-      "sha256": "5813f5c341a7710238f20df8b1e6aed77b398271aba6903c497e7962f91bf41a"
+      "sha256": "03e0d7c259b1ad67e640f970524060990c505b39c1c68016862705366e2877d2"
     }
   ],
   "assets": [
@@ -613,18 +613,18 @@
       "level": 20,
       "file": "ancientDragon.webp",
       "source": "packages/client/public/models/monster_dragonYoung.glb",
-      "sourceSha256": "210030680c10b3068f3f3664be4579cd648c63297de678592453d1e3e3c84b87",
-      "sha256": "6208ac7f29defe5085eefaea4f02c108331213322f31e36f44101144e9eba6a2",
-      "bytes": 11668,
+      "sourceSha256": "d99a40150477e9f953965b91dcfa6d5511cc60242dd210a2d330bf9643422966",
+      "sha256": "8fd2eb65dece186a447125884e813d44d9c1ec4094dc5d473e4008ad8b1e749d",
+      "bytes": 18976,
       "width": 256,
       "height": 256,
       "frame": {
         "center": [
-          -0.000015983170208011543,
-          1.846749807930357,
-          0.3158312271594408
+          -0.006054400221863432,
+          2.940459146479169,
+          0.8671932827911595
         ],
-        "span": 5.186023118486207
+        "span": 2.807863889986236
       }
     },
     {
@@ -632,18 +632,18 @@
       "level": 21,
       "file": "ancientDragon-21.webp",
       "source": "packages/client/public/models/monster_dragonYoung.glb",
-      "sourceSha256": "210030680c10b3068f3f3664be4579cd648c63297de678592453d1e3e3c84b87",
-      "sha256": "620f472fb15b52a605cdd999a445edce52d48e08ecdb56c9ac9005b2df87fb5f",
-      "bytes": 10492,
+      "sourceSha256": "d99a40150477e9f953965b91dcfa6d5511cc60242dd210a2d330bf9643422966",
+      "sha256": "2d3a1dafa8b5960a38cca81488f99f4df1d399d24e923893b188e91b1f3be7f1",
+      "bytes": 17396,
       "width": 256,
       "height": 256,
       "frame": {
         "center": [
-          -0.000016663305110409254,
-          1.9253349061401581,
-          0.32927085384707633
+          -0.006312034273857681,
+          3.065585067605942,
+          0.9040951246120598
         ],
-        "span": 5.406704953315407
+        "span": 2.927347459772885
       }
     },
     {
@@ -651,18 +651,18 @@
       "level": 22,
       "file": "ancientDragon-22.webp",
       "source": "packages/client/public/models/monster_dragonYoung.glb",
-      "sourceSha256": "210030680c10b3068f3f3664be4579cd648c63297de678592453d1e3e3c84b87",
-      "sha256": "145b75f953c8283480bff239cec735cd8831c0b1c605a2ace001f561d9ce1f38",
-      "bytes": 11250,
+      "sourceSha256": "d99a40150477e9f953965b91dcfa6d5511cc60242dd210a2d330bf9643422966",
+      "sha256": "f079f8535fea6a20b40e138a7237e411829142cf87e19384afb2f38c59ef9b9b",
+      "bytes": 17260,
       "width": 256,
       "height": 256,
       "frame": {
         "center": [
-          -0.000017343440012695943,
-          2.003920004349962,
-          0.34271048053471254
+          -0.006569668325851763,
+          3.1907109887327163,
+          0.9409969664329605
         ],
-        "span": 5.627386788144611
+        "span": 3.0468310295595327
       }
     },
     {
@@ -670,18 +670,18 @@
       "level": 23,
       "file": "ancientDragon-23.webp",
       "source": "packages/client/public/models/monster_dragonYoung.glb",
-      "sourceSha256": "210030680c10b3068f3f3664be4579cd648c63297de678592453d1e3e3c84b87",
-      "sha256": "f7322f4130be1b07b09334f423977d9feedf613555b5e8363d6c9fce533c7459",
-      "bytes": 10820,
+      "sourceSha256": "d99a40150477e9f953965b91dcfa6d5511cc60242dd210a2d330bf9643422966",
+      "sha256": "1ae99e4dbd3f76eb716c53b671702a804059cb94ea620de9d70886643f723645",
+      "bytes": 17280,
       "width": 256,
       "height": 256,
       "frame": {
         "center": [
-          -0.0000180235749153157,
-          2.0825051025597627,
-          0.3561501072223481
+          -0.006827302377846012,
+          3.31583690985949,
+          0.9778988082538606
         ],
-        "span": 5.848068622973809
+        "span": 3.1663145993461814
       }
     },
     {
@@ -689,18 +689,18 @@
       "level": 24,
       "file": "ancientDragon-24.webp",
       "source": "packages/client/public/models/monster_dragonYoung.glb",
-      "sourceSha256": "210030680c10b3068f3f3664be4579cd648c63297de678592453d1e3e3c84b87",
-      "sha256": "31934af5eab4de2e1672adf3508564a1170161c359964f1eadc91db56c776c9d",
-      "bytes": 10936,
+      "sourceSha256": "d99a40150477e9f953965b91dcfa6d5511cc60242dd210a2d330bf9643422966",
+      "sha256": "b58c55eb014795afbf2d1d3edc40c35552796fcc51de3946690c5488992886eb",
+      "bytes": 17330,
       "width": 256,
       "height": 256,
       "frame": {
         "center": [
-          -0.00001870370981771341,
-          2.161090200769565,
-          0.36958973390998384
+          -0.007084936429840261,
+          3.4409628309862628,
+          1.0148006500747615
         ],
-        "span": 6.0687504578030085
+        "span": 3.28579816913283
       }
     },
     {
@@ -708,18 +708,18 @@
       "level": 25,
       "file": "ancientDragon-25.webp",
       "source": "packages/client/public/models/monster_ancientDragon.glb",
-      "sourceSha256": "2eb7f4a9702dd4936376c3029835b474fd23626302661d3dd4a94bf439e01cce",
-      "sha256": "eb9eb7e16e3271ca4959c02ad2ee34508f6e913bc94ebfba872a69ff5fd5dfeb",
-      "bytes": 12700,
+      "sourceSha256": "3d35044a019bfde59b581d9b81d4b0a9710563a7977b3a7993719af2f68c5c35",
+      "sha256": "50e62faaf308e73066031d47e4067844e8d5210b5502022f431a1a269fb1ac48",
+      "bytes": 17256,
       "width": 256,
       "height": 256,
       "frame": {
         "center": [
-          -0.0016712289468235886,
-          2.9012916294346325,
-          0.2585952389648794
+          -0.007406978994832947,
+          3.5973702323947285,
+          1.0609279523508865
         ],
-        "span": 3.2908895492009616
+        "span": 3.43515263136614
       }
     },
     {
@@ -727,18 +727,18 @@
       "level": 26,
       "file": "ancientDragon-26.webp",
       "source": "packages/client/public/models/monster_ancientDragon.glb",
-      "sourceSha256": "2eb7f4a9702dd4936376c3029835b474fd23626302661d3dd4a94bf439e01cce",
-      "sha256": "50f3f06e4cf655b35feaf718304a996555a9e734c52156add10b37b78a7717f7",
-      "bytes": 12618,
+      "sourceSha256": "3d35044a019bfde59b581d9b81d4b0a9710563a7977b3a7993719af2f68c5c35",
+      "sha256": "7590865898adb08c784e76b5ea8010324587266bc98e14f0dda3ed31211e22da",
+      "bytes": 17306,
       "width": 256,
       "height": 256,
       "frame": {
         "center": [
-          -0.0017380781046965055,
-          3.017343294612017,
-          0.26893904852347456
+          -0.007703258154626302,
+          3.741265041690518,
+          1.1033650704449223
         ],
-        "span": 3.422525131169001
+        "span": 3.572558736620786
       }
     },
     {
@@ -746,18 +746,18 @@
       "level": 27,
       "file": "ancientDragon-27.webp",
       "source": "packages/client/public/models/monster_ancientDragon.glb",
-      "sourceSha256": "2eb7f4a9702dd4936376c3029835b474fd23626302661d3dd4a94bf439e01cce",
-      "sha256": "550466f558440de0d5fa4dba9bf35284df27911252641d1ee3929e18d3e52820",
-      "bytes": 12994,
+      "sourceSha256": "3d35044a019bfde59b581d9b81d4b0a9710563a7977b3a7993719af2f68c5c35",
+      "sha256": "734a1b6b4e39a00b6d101315dc13b622561b456c3aa27870e2765dff1842da59",
+      "bytes": 17274,
       "width": 256,
       "height": 256,
       "frame": {
         "center": [
-          -0.0018049272625695334,
-          3.1333949597894017,
-          0.27928285808206976
+          -0.007999537314419547,
+          3.885159850986308,
+          1.145802188538958
         ],
-        "span": 3.5541607131370383
+        "span": 3.709964841875432
       }
     },
     {
@@ -765,18 +765,18 @@
       "level": 28,
       "file": "ancientDragon-28.webp",
       "source": "packages/client/public/models/monster_ancientDragon.glb",
-      "sourceSha256": "2eb7f4a9702dd4936376c3029835b474fd23626302661d3dd4a94bf439e01cce",
-      "sha256": "8614444d247b5cadb5ce677af3e8fafa103dc6c23f2823ee1c15e3dce8a20586",
-      "bytes": 13090,
+      "sourceSha256": "3d35044a019bfde59b581d9b81d4b0a9710563a7977b3a7993719af2f68c5c35",
+      "sha256": "f48005800b5390d364f2361e204a34bdd9bcec3d63d2a295a8933c79a788d26c",
+      "bytes": 17284,
       "width": 256,
       "height": 256,
       "frame": {
         "center": [
-          -0.0018717764204425613,
-          3.2494466249667866,
-          0.289626667640665
+          -0.008295816474212847,
+          4.029054660282096,
+          1.1882393066329935
         ],
-        "span": 3.685796295105076
+        "span": 3.847370947130078
       }
     },
     {
@@ -784,18 +784,18 @@
       "level": 29,
       "file": "ancientDragon-29.webp",
       "source": "packages/client/public/models/monster_ancientDragon.glb",
-      "sourceSha256": "2eb7f4a9702dd4936376c3029835b474fd23626302661d3dd4a94bf439e01cce",
-      "sha256": "dd00d3b9cfc5ff1fb5bb3671cec5443b950cef6a32e0bbb09fab66cbb94202ea",
-      "bytes": 13506,
+      "sourceSha256": "3d35044a019bfde59b581d9b81d4b0a9710563a7977b3a7993719af2f68c5c35",
+      "sha256": "db5e1afd355848c2e8e796d728e272795047ff5bf6c0849591c5fd3ff22ff7f8",
+      "bytes": 17400,
       "width": 256,
       "height": 256,
       "frame": {
         "center": [
-          -0.0019386255783155892,
-          3.3654982901441732,
-          0.29997047719926007
+          -0.008592095634006314,
+          4.172949469577885,
+          1.2306764247270288
         ],
-        "span": 3.817431877073115
+        "span": 3.984777052384722
       }
     },
     {
@@ -803,18 +803,18 @@
       "level": 30,
       "file": "ancientDragon-30.webp",
       "source": "packages/client/public/models/monster_ancientDragon.glb",
-      "sourceSha256": "2eb7f4a9702dd4936376c3029835b474fd23626302661d3dd4a94bf439e01cce",
-      "sha256": "d5ecc4660435491dd9c65bdd8756d3c7eb53716b17a995aa1a818175f7f8ffb6",
-      "bytes": 13596,
+      "sourceSha256": "3d35044a019bfde59b581d9b81d4b0a9710563a7977b3a7993719af2f68c5c35",
+      "sha256": "de64b8fe9da30527e436ccca74d7baf102b15101a95acec0a49545bf7f39b3dd",
+      "bytes": 17236,
       "width": 256,
       "height": 256,
       "frame": {
         "center": [
-          -0.002005474736188395,
-          3.481549955321557,
-          0.3103142867578553
+          -0.008888374793799558,
+          4.316844278873675,
+          1.2731135428210638
         ],
-        "span": 3.9490674590411525
+        "span": 4.122183157639368
       }
     }
   ]

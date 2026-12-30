@@ -48,6 +48,12 @@ import { PARTY_ACTIVITIES, readPartyRecruitNote } from './party';
 import type { PartyActivity, PartyErrorReason, PartyInvitation, PartyRecruitApplicant, PartyRecruitPost, PartyState } from './party';
 import { LOOT_MODES } from './loot';
 import type { LootMode } from './loot';
+import { isDungeonDifficulty } from './dungeon';
+import type { DungeonDifficulty, DungeonErrorReason, DungeonInfo } from './dungeon';
+import { COSMETIC_SLOTS, isCosmeticId } from './cosmetics';
+import type { CosmeticSlot } from './cosmetics';
+import { ROGUE_BOON_IDS } from './rogue';
+import type { RogueBoonId, RogueErrorReason, RogueInfo } from './rogue';
 import { RUNE_CANDIDATES, RUNE_RECIPES, readRune, readRuneTarget } from './runes';
 import { THREAT_STATE_TOP } from './threat';
 import type { RuneErrorReason, RunePouch, RuneTarget } from './runes';
@@ -65,6 +71,16 @@ import type {
   PlatformErrorReason, PlatformFeature,
 } from './platforms';
 
+
+/** 客户端只能改人物本体造型；幻化解锁与穿戴由百相戏台服务端维护。 */
+function clientAppearance(value: unknown): Appearance | null {
+  const parsed = readAppearance(value);
+  if (!parsed || !appearanceAvailable(parsed)) return null;
+  return {
+    model: parsed.model, body: parsed.body, hair: parsed.hair,
+    ...(parsed.skinTone === undefined ? {} : { skinTone: parsed.skinTone }),
+  };
+}
 
 /** 会走会打的实体。 */
 export type CharacterKind = 'player' | 'monster';
@@ -364,6 +380,18 @@ export type ClientMsg =
   | { t: 'partyRecruitJoin'; postId: number }
   | { t: 'partyRecruitDecide'; postId: number; applicantId: number; accept: boolean }
   | { t: 'lootMode'; mode: LootMode }
+  /** 副本入口面板同步：只回复当前角色可见的副本信息。 */
+  | { t: 'dungeonSync' }
+  /** 进入第一个副本：单人直接进，组队时只接受队长的请求。 */
+  | { t: 'dungeonEnter'; difficulty: DungeonDifficulty }
+  /** 主动退出当前副本，视为失败并消耗已扣除的当日次数。 */
+  | { t: 'dungeonLeave' }
+  /** 百相戏台：面板同步、进入、离开、三选一戏签与幻化装备。 */
+  | { t: 'rogueSync' }
+  | { t: 'rogueEnter' }
+  | { t: 'rogueLeave' }
+  | { t: 'rogueChoice'; choice: RogueBoonId }
+  | { t: 'rogueCosmetic'; slot: CosmeticSlot; id: string | null }
   | { t: 'confirmProfession'; classId: CharacterClass }
   | ({ t: 'chooseCharacter' } & CharacterProfile)
   | { t: 'changeAppearance'; appearance: Appearance }
@@ -513,6 +541,11 @@ export type ServerMsg =
   | { t: 'setState'; id: number; shield?: number; effects: { set: SetId; effect: SetFxKind; until: number }[] }
   | { t: 'bossStatus'; status: BossStatus; notice?: SystemNotice }
   | { t: 'bossCast'; id: number; cast: BossCast | null }
+  /** 副本状态：进入、离开、面板同步以及副本内的波次/首领进度。 */
+  | { t: 'dungeonState'; info: DungeonInfo }
+  | { t: 'dungeonError'; reason: DungeonErrorReason }
+  | { t: 'rogueState'; info: RogueInfo }
+  | { t: 'rogueError'; reason: RogueErrorReason }
   | { t: 'enter'; entities: EntityInfo[] }
   | { t: 'leave'; ids: number[] }
   | { t: 'snap'; time: number; entities: SnapEntity[] }
@@ -660,6 +693,26 @@ export function decodeClientMsg(raw: string): DecodedClientMsg | null {
     case 'lootMode':
       return Object.keys(m).length === 2 && LOOT_MODES.includes(m.mode as LootMode)
         ? { t: 'lootMode', mode: m.mode as LootMode } : null;
+    case 'dungeonSync':
+      return Object.keys(m).length === 1 ? { t: 'dungeonSync' } : null;
+    case 'dungeonEnter':
+      return Object.keys(m).length === 2 && isDungeonDifficulty(m.difficulty)
+        ? { t: 'dungeonEnter', difficulty: m.difficulty } : null;
+    case 'dungeonLeave':
+      return Object.keys(m).length === 1 ? { t: 'dungeonLeave' } : null;
+    case 'rogueSync':
+      return Object.keys(m).length === 1 ? { t: 'rogueSync' } : null;
+    case 'rogueEnter':
+    case 'rogueLeave':
+      return Object.keys(m).length === 1 ? { t: m.t } : null;
+    case 'rogueChoice':
+      return Object.keys(m).length === 2 && ROGUE_BOON_IDS.includes(m.choice as RogueBoonId)
+        ? { t: 'rogueChoice', choice: m.choice as RogueBoonId } : null;
+    case 'rogueCosmetic': {
+      const valid = Object.keys(m).length === 3 && COSMETIC_SLOTS.includes(m.slot as CosmeticSlot) &&
+        (m.id === null || isCosmeticId(m.id));
+      return valid ? { t: 'rogueCosmetic', slot: m.slot as CosmeticSlot, id: m.id as string | null } : null;
+    }
     case 'chatSend': {
       const text = readChatText(m.text);
       const requestId = m.requestId;
@@ -681,14 +734,14 @@ export function decodeClientMsg(raw: string): DecodedClientMsg | null {
     case 'confirmProfession':
       return Object.keys(m).length === 2 && isCharacterClass(m.classId) ? { t: 'confirmProfession', classId: m.classId } : null;
     case 'chooseCharacter': {
-      const appearance = readAppearance(m.appearance);
-      return isFaction(m.faction) && isCharacterClass(m.classId) && appearance && appearanceAvailable(appearance)
+      const appearance = clientAppearance(m.appearance);
+      return isFaction(m.faction) && isCharacterClass(m.classId) && appearance
         ? { t: 'chooseCharacter', faction: m.faction, appearance, classId: m.classId }
         : null;
     }
     case 'changeAppearance': {
-      const appearance = readAppearance(m.appearance);
-      return appearance && appearanceAvailable(appearance) ? { t: 'changeAppearance', appearance } : null;
+      const appearance = clientAppearance(m.appearance);
+      return appearance ? { t: 'changeAppearance', appearance } : null;
     }
     case 'cancelInteraction': return { t: 'cancelInteraction' };
     case 'campAction':

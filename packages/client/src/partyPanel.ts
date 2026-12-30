@@ -24,6 +24,7 @@ interface RecruitRow { element: HTMLElement; title: HTMLElement; meta: HTMLEleme
 export class PartyPanel {
   readonly element = node('section', 'party-panel');
   onAction: ((msg: PartyRequest) => void) | null = null;
+  onDungeon: (() => void) | null = null;
   onOpen: (() => void) | null = null;
   onClose: (() => void) | null = null;
   private state: PartyState | null = null;
@@ -81,7 +82,9 @@ export class PartyPanel {
     this.toggleButton.setAttribute('aria-controls', 'party-content');
     const recruit = actionButton('招募', () => { this.selectTab('recruit'); this.show(); }, 'party-recruit-shortcut');
     recruit.setAttribute('aria-label', '查看队伍招募板');
-    header.append(this.toggleButton, recruit);
+    const dungeon = actionButton('副本', () => this.onDungeon?.(), 'party-dungeon-shortcut');
+    dungeon.setAttribute('aria-label', '打开副本面板');
+    header.append(this.toggleButton, recruit, dungeon);
     const tabs = node('div', 'party-tabs');
     tabs.append(this.partyTab, this.recruitTab);
     this.content.id = 'party-content';

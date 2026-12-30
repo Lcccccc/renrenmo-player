@@ -10,7 +10,7 @@ v0.26.0 起按[战斗贡献](THREAT_SYSTEM_PLAN.md)判定资格、归属队伍�
 |---|---|---|---|
 | 普通怪 | 任何人 | 落地 0.6 秒后可捡，60 秒消失 | 已实现 |
 | 精锐 | 队伍模式决定 | 归属人 10 秒 → 达标者 30 秒 → 公开 | P1 |
-| 试炼场 | 队伍模式决定 | 同上 | P1 |
+| 试炼场 | 队伍模式决定 | 同上 | 已实现（石溪遗境·未归之门） |
 | 巨龙装备 | 队伍模式决定 | 同上 | P1 |
 | 巨龙金币、徽记、余烬、材料 | 达标者本人 | 仍按现有凭据进背包 | 不变 |
 
@@ -37,7 +37,7 @@ v0.26.0 起按[战斗贡献](THREAT_SYSTEM_PLAN.md)判定资格、归属队伍�
 | 来源 | 达标者名单 | 备注 |
 |---|---|---|
 | 精锐 | 有效参战者中伤害第一及其队友，另加贡献分达到全场 5% 的有效参战者 | 最近 60 秒造成过伤害或有承伤记录才算有效参战，按永久角色编号冻结 |
-| 试炼场 | 击杀者本人 | 试炼场不与队友共享，名单只有一人 |
+| 试炼场 | 击杀时仍在副本会话内的全体有效成员 | 中途离开或断线的成员移出名单；通关奖励阶段离开仍可按已结算奖励补发 |
 | 巨龙 | 累计伤害达到最大生命 1% 且最后 60 秒造成过伤害，或贡献分达到全场 5% 且最后 60 秒有伤害或有效承伤 | 无人达标时按近期命中者的累计伤害抽一名装备候选，无个人奖励、主线或「猎首」进度 |
 
 - 队长用 `partyState.lootMode` 对应的模式分配掉落。取有效成员贡献分总和最高的队伍，同分取队伍编号小者。
@@ -105,7 +105,7 @@ private lootOwner(candidates: readonly ScoredLootCandidate[], mode: LootMode | n
 
 ### 5.3 精锐与试炼场（[dropLoot](file:///D:/renrenmmo/packages/server/src/world.ts#L3032-L3042)）
 
-- `eligibleIds` 在击杀时固定，试炼场只取击杀者。精锐使用 `BattleContributions.freeze`，伤害第一的队友保留资格，其他人按第 2.3 节判定。套装职业取伤害第一名命中时的记录，离线或重登不改变职业池。
+- `eligibleIds` 在击杀时固定：试炼场取副本会话当前全部有效成员（`DungeonManager.lootEligible`），精锐使用 `BattleContributions.freeze`，伤害第一的队友保留资格，其他人按第 2.3 节判定。套装职业取伤害第一名命中时的记录，离线或重登不改变职业池。
 - 在此基础上按 §5.2 抽归属人；`spawnDrop` 增加 `reservedFor` 参数，随 `partyEligibleIds` / `partyPublicAt` 一起写入。
 - 普通怪不变：不写名单、不写 `reservedFor`。
 - 这些掉落只在内存里，不落库；服务器重启后消失，与普通掉落一致。
@@ -136,7 +136,7 @@ private lootOwner(candidates: readonly ScoredLootCandidate[], mode: LootMode | n
 | 文件 | 用例 |
 |---|---|
 | `shared/test/loot.test.ts` | `pickRandomOwner`：优先可装备、全员不可装备、空列表；`pickDamageOwner`：按伤害加权、全部为 0 时不崩 |
-| `server/test/parties.test.ts` | 非队长改模式返回 `notLeader`；队长切换后所有队员收到新的 `partyState.lootMode`；精锐 `random` 模式 10 秒内只有归属人能捡、到点后队友能捡、30 秒后外人能捡；`free` 模式没有 `reservedFor`；试炼场名单只有击杀者本人。**P0 那条“精锐和试炼场怪保留优先拾取”要按模式重写** |
+| `server/test/parties.test.ts` | 非队长改模式返回 `notLeader`；队长切换后所有队员收到新的 `partyState.lootMode`；精锐 `random` 模式 10 秒内只有归属人能捡、到点后队友能捡、30 秒后外人能捡；`free` 模式没有 `reservedFor`；试炼场名单为击杀时仍在副本内的全体有效成员（见 `server/test/dungeon.test.ts`）。**P0 那条“精锐和试炼场怪保留优先拾取”要按模式重写** |
 | `server/test/loot.test.ts` | 归属窗口与名单叠加时的判定顺序；同一 tick 多人够得着时归属人优先于距离 |
 | `server/test/dragonChallenge.test.ts` | 装备不在任何人的凭据里；落地带 `reservedFor` 与名单；重启恢复后窗口按剩余时间 |
 
@@ -170,7 +170,7 @@ private lootOwner(candidates: readonly ScoredLootCandidate[], mode: LootMode | n
 2. 组队掉落只有两种模式，由队长切换：随机分配（默认）、全员拾取。
 3. 两种模式掉落都落地；随机分配抽一名归属人独占 10 秒，到点自动变全员拾取。
 4. 全员拾取：达标者 30 秒内可捡，之后对外公开。
-5. 精锐和试炼场掉落沿用两种分配模式，资格按第 2.3 节冻结。
+5. 精锐和试炼场掉落沿用两种分配模式，资格按第 2.3 节冻结；试炼场的达标者是在击杀时仍在副本会话内的全体有效成员。
 6. 无队伍时归属人按伤害和贡献分加权抽，其余与随机分配相同。
 7. 巨龙的金币、徽记、余烬、材料保持进背包，只有装备走模式。
 8. 不做 Need/Greed Roll、队长指定受益人、队内竞拍、坏运气保护和分配会话。
@@ -192,3 +192,4 @@ private lootOwner(candidates: readonly ScoredLootCandidate[], mode: LootMode | n
 3. **旧凭据保留装备**：`dragon_rewards.equipment` 里升级前未领取的装备仍按老规则直接进背包，新场次不再写这一列，`DragonReward.equipment` / `equipmentAffixes` 因此保留为可选字段。
 4. **客户端提示不带名字**。服务器按永久角色编号给每位观察者标记 `pickupPriority`，归属人为 `owner`，其他达标者为 `eligible`，其余省略。客户端不解析归属人名字，也不接收整份名单。中途入场、跨格或重连沿用原来的截止时间。
 5. `World.ownerPartyMode` 按击杀时的有效参战成员贡献分合计选队，无队伍时按第 2.3 节加权抽签。
+

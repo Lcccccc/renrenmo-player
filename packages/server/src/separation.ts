@@ -92,7 +92,7 @@ export class MonsterSeparation {
     let px = 0;
     let pz = 0;
     for (const n of monsters) {
-      if (n === m || n.dead || !n.inWorld) continue;
+      if (n === m || n.dead || !n.inWorld || n.trialId !== m.trialId) continue;
       const dx = m.x - n.x;
       const dz = m.z - n.z;
       const range = m.separationRadius + n.separationRadius;
@@ -147,7 +147,7 @@ export class MonsterSeparation {
 
     let turn = 0;
     for (const n of monsters) {
-      if (n === m || n.dead || !n.inWorld) continue;
+      if (n === m || n.dead || !n.inWorld || n.trialId !== m.trialId) continue;
       const dx = m.x - n.x;
       const dz = m.z - n.z;
       const range = m.separationRadius + n.separationRadius;

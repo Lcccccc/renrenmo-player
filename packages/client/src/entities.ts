@@ -12,6 +12,7 @@ import {
   MONSTERS, MINING_MS, MOVE_SPEED, appearanceSeed, sameAppearance, skinToneFor, SKIN_TONES, PISTOL_RELOAD_MS,
   JUMP_AIRBORNE_FROM_MS, JUMP_AIRBORNE_UNTIL_MS, JUMP_HEIGHT, JUMP_REPLY_GRACE_MS, SKILLS, MOUNT_MODELS, TITLE_NAMES,
   AVATAR_BODY_SCALES, AVATAR_HAIR_ANCHORS, bodyAvailable, defaultAppearance, EQUIP_SLOTS, FACTION_NAMES, ITEMS,
+  cosmeticDef,
 } from '@mmo/shared';
 import type {
   ActiveEffect, Appearance, AvatarModel, CharacterClass, CharacterKind, Equipment, EquipSlot, Faction, MountId,
@@ -54,6 +55,8 @@ import { creatureLook } from './creatureLooks';
 import { creatureMotionRatio, creatureRate, creatureWalking } from './creatureGait';
 import { weaponEnchantment } from './enchantments';
 import { WeaponEnchantEffect } from './weaponEnchantEffect';
+import { BodyCosmeticEffect } from './cosmeticEffect';
+import type { WeaponEdge } from './meleeEffects';
 import { createShieldMount, ShieldGripPose } from './shieldGrip';
 import type { WorldReflections } from './daylight';
 
@@ -601,8 +604,11 @@ export class EntityView {
   private readonly stopEquipmentLoads: Partial<Record<EquipSlot, (() => void) | undefined>> = {};
   private readonly pendingEquipment = new Map<EquipSlot, () => void>();
   private weaponObject: THREE.Object3D | null = null;
+  private weaponItem?: ItemId;
+  private weaponEdge?: WeaponEdge;
   private drinkBottle: THREE.Object3D | null = null;
   private enchantEffect?: WeaponEnchantEffect;
+  private bodyCosmetic?: BodyCosmeticEffect;
   private setGlow: SetGlow | null = null;
   private reducedDetail = false;
   private trail: WeaponTrail | null = null;
@@ -699,6 +705,7 @@ export class EntityView {
     this.setHp(info.hp);
 
     this.appearance = info.appearance ?? defaultAppearance(look.model);
+    this.refreshCosmeticEffects();
     if (this.remotePlayer) this.setForeground(false);
     this.refreshModel(deferCreature);
   }
@@ -756,6 +763,7 @@ export class EntityView {
   setReducedDetail(reduced: boolean): void {
     this.reducedDetail = reduced;
     this.enchantEffect?.setReduced(reduced || !this.foreground);
+    this.bodyCosmetic?.setReduced(reduced || !this.foreground);
     this.creatureMaterials.setReducedDetail(reduced);
     this.setGlow?.setReduced(reduced);
   }
@@ -766,6 +774,7 @@ export class EntityView {
     this.label.element.classList.toggle('crowd-background', !foreground);
     this.label.visible = foreground || !!this.speech?.active;
     this.enchantEffect?.setReduced(this.reducedDetail || !foreground);
+    this.bodyCosmetic?.setReduced(this.reducedDetail || !foreground);
     this.setGlow?.setForeground(foreground);
   }
 
@@ -773,6 +782,8 @@ export class EntityView {
     if (sameAppearance(this.appearance, appearance)) return;
     const shapeChanged = this.appearance.model !== appearance.model || this.appearance.body !== appearance.body ||
       this.appearance.hair !== appearance.hair;
+    const weaponFxChanged = this.appearance.cosmeticWeapon !== appearance.cosmeticWeapon;
+    const bodyFxChanged = this.appearance.cosmeticBody !== appearance.cosmeticBody;
     this.appearance = { ...appearance };
     this.portrait = appearance.model;
     this.look.model = appearance.model;
@@ -781,6 +792,36 @@ export class EntityView {
       updateSkinTint(this.ownedMaterials, this.look.colors.Skin);
     }
     if (shapeChanged) this.refreshModel();
+    if (bodyFxChanged) this.refreshCosmeticEffects();
+    if (weaponFxChanged && !shapeChanged) this.refreshWeaponEnchant();
+  }
+
+  /** 按当前外观重建武器幻化光效；武器本体和握点保持不变。 */
+  private refreshWeaponEnchant(): void {
+    this.enchantEffect?.dispose();
+    this.enchantEffect = undefined;
+    if (!this.weaponObject || !this.weaponItem || !this.weaponKind || !this.weaponEdge) return;
+    const base = weaponEnchantment(this.weaponItem);
+    const cosmetic = cosmeticDef(this.appearance.cosmeticWeapon, 'weapon');
+    if (!base && !cosmetic) return;
+    const fallback = cosmetic ?? { name: '幻化', color: 0xffffff, core: 0xffffff };
+    this.enchantEffect = new WeaponEnchantEffect(this.weaponObject, this.weaponEdge, this.weaponKind,
+      base ?? fallback, ITEMS[this.weaponItem].quality === 'legendary',
+      cosmetic ? { color: cosmetic.color, core: cosmetic.core } : undefined);
+    this.enchantEffect.setReduced(this.reducedDetail || !this.foreground);
+  }
+
+  private refreshCosmeticEffects(): void {
+    const bodyDef = cosmeticDef(this.appearance.cosmeticBody, 'body');
+    if (!bodyDef) {
+      this.bodyCosmetic?.dispose();
+      this.bodyCosmetic = undefined;
+    } else if (!this.bodyCosmetic) {
+      this.bodyCosmetic = new BodyCosmeticEffect(this.root, bodyDef.color, bodyDef.core);
+      this.bodyCosmetic.setReduced(this.reducedDetail || !this.foreground);
+    } else {
+      this.bodyCosmetic.setColors(bodyDef.color, bodyDef.core);
+    }
   }
 
   private refreshModel(deferCreature = false): void {
@@ -1539,6 +1580,8 @@ export class EntityView {
       this.quiver = undefined;
       this.enchantEffect?.dispose();
       this.enchantEffect = undefined;
+      this.weaponItem = undefined;
+      this.weaponEdge = undefined;
       this.weaponObject?.removeFromParent();
       this.weaponObject = null;
       this.bowRelease = undefined;
@@ -1629,11 +1672,9 @@ export class EntityView {
       weapon.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), localUp);
     }
     this.reflections?.lightItem(weapon);
-    const enchantment = weaponEnchantment(item), edge = this.itemAssets[item]?.held?.edge;
-    if (enchantment && edge && this.weaponKind) {
-      this.enchantEffect = new WeaponEnchantEffect(weapon, edge, this.weaponKind, enchantment, ITEMS[item].quality === 'legendary');
-      this.enchantEffect.setReduced(this.reducedDetail || !this.foreground);
-    }
+    this.weaponItem = item;
+    this.weaponEdge = this.itemAssets[item]?.held?.edge;
+    this.refreshWeaponEnchant();
     if (this.heldMotions && this.weaponKind) this.heldMotions.mount(weapon, this.weaponKind);
     else socket.add(weapon);
   }
@@ -2174,6 +2215,7 @@ export class EntityView {
       this.outfitDirty = false;
     }
     this.enchantEffect?.update(dt);
+    this.bodyCosmetic?.update(dt);
     if (this.mountMixer) this.updateMountGait(dt);
     if (this.magePose && (this.dead || performance.now() >= this.mageDeadline || this.combatPose)) {
       this.magePose = null; this.refreshAction();
@@ -2297,6 +2339,8 @@ export class EntityView {
     this.pendingOutfit = null;
     this.pendingCreature = null;
     this.clearSpeech();
+    this.bodyCosmetic?.dispose();
+    this.bodyCosmetic = undefined;
     this.root.removeFromParent();
     this.label.element.remove();
     this.clearOutfit();
@@ -2316,6 +2360,8 @@ export class EntityView {
     this.hair = null;
     this.enchantEffect?.dispose();
     this.enchantEffect = undefined;
+    this.weaponItem = undefined;
+    this.weaponEdge = undefined;
     this.setGlow?.dispose();
     this.setGlow = null;
     this.shieldPose?.restore();

@@ -172,6 +172,8 @@ export interface Player extends EntityBase {
   partyId?: number;
   /** 当前试炼会话编号；开放世界时省略。 */
   trialId?: number;
+  /** 百相戏台戏签的伤害与承伤倍率；只在戏台会话内存在。 */
+  rogueBoon?: { damage: number; taken: number };
   /** 已进入当前角色背包快照、正在等待存档确认的巨龙奖励。 */
   readonly dragonClaims: Set<DragonReward>;
   publishedLevel: number;
@@ -273,6 +275,8 @@ export interface Monster extends EntityBase {
   allianceBoss?: number;
   /** 试炼场怪物所属的独立会话；开放世界怪物省略。 */
   trialId?: number;
+  /** 副本首领在护盾阶段免疫全部伤害，击破亲卫后解除。 */
+  trialShield?: boolean;
   readonly elite?: true;
   /** 稀有精英：长冷却、刷新公告、掉落与经验加成，按精锐结算奖励。 */
   readonly rare?: true;
@@ -364,7 +368,7 @@ export interface Monster extends EntityBase {
   readonly monsterKind: MonsterKind;
   level: number;
   attackDamage: number;
-  readonly attackIntervalMs: number;
+  attackIntervalMs: number;
   readonly moveSpeed: number;
   readonly combatRadius: number;
   readonly separationRadius: number;
@@ -423,6 +427,8 @@ export interface Drop {
   /** 击杀时取得资格的永久角色编号；之后入队者不追溯获得资格。 */
   partyEligibleIds?: readonly number[];
   partyPublicAt?: number;
+  /** 副本内的掉落隔离：只有同一场副本的成员能看见和拾取。 */
+  trialId?: number;
   /** 随机分配的归属人独占窗口；到点之前只有他能捡。 */
   reservedFor?: { characterId: number; until: number };
 }

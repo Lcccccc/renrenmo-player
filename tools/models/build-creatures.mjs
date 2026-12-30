@@ -137,15 +137,19 @@ async function buildContractStand() {
     license: 'CC0-1.0', triangles: triangleCount(doc), bytes: bytes.byteLength };
 }
 
+// 裂隙古龙与幼龙由 build-rift-dragon.mjs 程序化生成，不覆盖这两项已发布资源。
+const generatedCreatures = new Set(['ancientDragon', 'dragonYoung']);
 const manifestFile = 'creatures-manifest.json';
-const previous = variantsOnly ? JSON.parse(fs.readFileSync(out.file(manifestFile), 'utf8')).assets : [];
+const previous = JSON.parse(fs.readFileSync(out.file(manifestFile), 'utf8')).assets;
 function existingAsset(id) {
   const asset = previous.find(entry => entry.id === id);
   if (!asset || fs.statSync(out.file(asset.output)).size !== asset.bytes) throw new Error(`缺少已发布的基础资源 ${id}，请先完整构建`);
   return asset;
 }
 const manifest = variantsOnly ? specs.map(spec => existingAsset(spec.id)) : [];
-for (const spec of variantsOnly ? variants : [...specs, ...variants]) manifest.push(await buildCreature(spec));
+for (const spec of variantsOnly ? variants : [...specs, ...variants]) {
+  manifest.push(generatedCreatures.has(spec.id) ? existingAsset(spec.id) : await buildCreature(spec));
+}
 const creatureBytes = manifest.reduce((sum, entry) => sum + entry.bytes, 0);
 if (creatureBytes > 8 * 1024 * 1024) throw new Error(`怪物模型合计 ${(creatureBytes / 1048576).toFixed(2)} MiB，超过 8 MiB 上限`);
 manifest.push(variantsOnly ? existingAsset('contractStand') : await buildContractStand());

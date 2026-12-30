@@ -8,6 +8,7 @@
   "scripts": {
     "build": "node build.mjs",
     "build:creatures": "node build-creatures.mjs",
+    "build:dragons": "node build-rift-dragon.mjs",
     "build:items": "node build-items.mjs",
     "build:nature": "node build-nature.mjs",
     "build:wolf-guard": "node build-wolf-guard.mjs",

@@ -11,7 +11,7 @@ import {
   totalXpForLevel, xpForNextLevel,
 } from '@mmo/shared';
 import type {
-  AffixMap, AvatarModel, Bag, CharacterProfile, EnhanceMap, Equipment, EquipSlot, Faction, FirearmState, GameMap, Inventory, ItemId, MonsterKind, NewyearPhase, Point, SkillId, SkillState,
+  AffixMap, AvatarModel, Bag, CharacterProfile, DungeonSessionView, EnhanceMap, Equipment, EquipSlot, Faction, FirearmState, GameMap, Inventory, ItemId, MonsterKind, NewyearPhase, Point, RogueSessionView, SkillId, SkillState,
   PartyRecruitApplicant, PartyRecruitPost, PartyState, TeleportQuestState, WorldObject,
 } from '@mmo/shared';
 import type { CharacterAssets } from './entities';
@@ -283,6 +283,11 @@ export class Hud {
   private readonly boss = document.createElement('section');
   private readonly bossName = uiText('boss-status-name', '');
   private readonly bossText = uiText('boss-status-text', '');
+  readonly dungeonHud = document.createElement('button');
+  private readonly dungeonHudTitle = uiText('dungeon-hud-title', '');
+  private readonly dungeonHudText = uiText('dungeon-hud-text', '');
+  private readonly dungeonHudTimer = uiText('dungeon-hud-timer', '');
+  onDungeonOpen: (() => void) | null = null;
   private frames = 0;
   private lastUpdate = 0;
   private currentHp = 0;
@@ -368,6 +373,12 @@ export class Hud {
     this.boss.className = 'boss-status';
     this.boss.hidden = true;
     this.boss.append(this.bossName, this.bossText);
+    this.dungeonHud.type = 'button';
+    this.dungeonHud.className = 'dungeon-hud';
+    this.dungeonHud.hidden = true;
+    this.dungeonHud.setAttribute('aria-label', '打开副本面板');
+    this.dungeonHud.append(this.dungeonHudTitle, this.dungeonHudText, this.dungeonHudTimer);
+    this.dungeonHud.onclick = () => this.onDungeonOpen?.();
     // 军衔、法力条和目标信息会改变头像区大小，首领和单挑提示都按实际高度避让。
     new ResizeObserver(([entry]) => {
       el.style.setProperty('--unit-frames-height', `${entry.contentRect.height}px`);
@@ -592,7 +603,7 @@ export class Hud {
     // 操作条与日志共用 HUD 的生命周期，重进世界时只替换条内的控件。
     this.interactionPrompt.className = 'world-interaction';
     this.interactionPrompt.hidden = true;
-    el.replaceChildren(frames, this.party.element, this.boss, this.duel.element, this.setStatus.element, this.minimap.element,
+    el.replaceChildren(frames, this.party.element, this.boss, this.dungeonHud, this.duel.element, this.setStatus.element, this.minimap.element,
       this.dailyButton, this.festivalButton, this.quest, panelLayer, bottom, this.actionBar.editor, this.mouseSkills.editor, this.interactionPrompt);
     new PartyLayout(el, this.party.element);
     new QuestTrackerLayout(el, this.quest, this.interactionPrompt);
@@ -1189,6 +1200,58 @@ export class Hud {
     if (this.boss.hidden !== hidden) this.boss.hidden = hidden;
     this.boss.classList.toggle('alive', alive);
     this.boss.classList.toggle('enraged', enraged);
+  }
+
+  /** 副本 HUD：显示当前波次、首领血量和倒计时；点击打开副本面板。 */
+  setDungeonHud(view: DungeonSessionView | null): void {
+    const hidden = !view;
+    if (this.dungeonHud.hidden !== hidden) this.dungeonHud.hidden = hidden;
+    if (!view) return;
+    const phase = view.phase === 'waves' ? `第 ${view.wave}/${view.totalWaves} 波`
+      : view.phase === 'boss' ? `首领 · 阶段 ${view.boss?.phase ?? 1}`
+      : view.phase === 'cleared' ? '通关' : '失败';
+    const title = `${view.difficultyName} · ${phase}`;
+    if (this.dungeonHudTitle.textContent !== title) this.dungeonHudTitle.textContent = title;
+    let text = view.notice ?? view.waveName;
+    if (view.phase === 'boss' && view.boss) {
+      const boss = view.boss;
+      text = `${boss.name} ${Math.ceil(boss.hp)}/${boss.maxHp}${boss.shielded ? ' · 壁垒护盾' : ''}${boss.adds > 0 ? ` · 护卫 ${boss.adds}` : ''}`;
+      if (view.notice) text = `${view.notice} · ${text}`;
+    }
+    if (this.dungeonHudText.textContent !== text) this.dungeonHudText.textContent = text;
+    const seconds = Math.max(0, Math.ceil((view.phase === 'cleared' || view.phase === 'failed'
+      ? view.returnInMs ?? 0 : view.remainingMs) / 1000));
+    const timer = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    if (this.dungeonHudTimer.textContent !== timer) this.dungeonHudTimer.textContent = timer;
+    this.dungeonHud.classList.toggle('shielded', !!view.boss?.shielded);
+    this.dungeonHud.dataset.phase = view.phase;
+  }
+
+  /** 百相戏台 HUD：显示幕次、戏签选择与首领血量；与未归之门共用顶部副本条。 */
+  setRogueHud(view: RogueSessionView | null): void {
+    const hidden = !view;
+    if (this.dungeonHud.hidden !== hidden) this.dungeonHud.hidden = hidden;
+    if (!view) return;
+    const phase = view.phase === 'battle' ? `第 ${view.stage}/${view.totalStages} 幕`
+      : view.phase === 'draft' ? '三选一戏签'
+      : view.phase === 'boss' ? `终幕 · ${view.boss?.name ?? '首领'}` : view.phase === 'cleared' ? '通关' : '失败';
+    const title = `百相戏台 · ${phase}`;
+    if (this.dungeonHudTitle.textContent !== title) this.dungeonHudTitle.textContent = title;
+    let text = view.notice ?? view.stageTitle;
+    if (view.phase === 'boss' && view.boss) {
+      const boss = view.boss;
+      text = `${boss.name} ${Math.ceil(boss.hp)}/${boss.maxHp}${boss.shielded ? ' · 壁垒护盾' : ''}${boss.adds > 0 ? ` · 护卫 ${boss.adds}` : ''}`;
+      if (view.notice) text = `${view.notice} · ${text}`;
+    } else if (view.phase === 'draft' && !view.notice) {
+      text = `余烬 ×${view.lives} · 选择一枚戏签`;
+    }
+    if (this.dungeonHudText.textContent !== text) this.dungeonHudText.textContent = text;
+    const seconds = Math.max(0, Math.ceil((view.phase === 'cleared' || view.phase === 'failed'
+      ? view.returnInMs ?? 0 : view.remainingMs) / 1000));
+    const timer = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    if (this.dungeonHudTimer.textContent !== timer) this.dungeonHudTimer.textContent = timer;
+    this.dungeonHud.classList.toggle('shielded', !!view.boss?.shielded);
+    this.dungeonHud.dataset.phase = view.phase;
   }
 
   /** 地图自己节流重绘，诊断文字每半秒更新。 */

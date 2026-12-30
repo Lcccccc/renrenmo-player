@@ -351,6 +351,14 @@ wss.on('connection', (ws, req) => {
       case 'partyRecruitApply': case 'partyRecruitJoin': case 'partyRecruitDecide': case 'lootMode':
         if (id !== null) world.party(id, msg, now);
         break;
+      case 'dungeonSync': if (id !== null) world.dungeons.sync(id); break;
+      case 'dungeonEnter': if (id !== null) world.dungeons.enter(id, msg.difficulty, now); break;
+      case 'dungeonLeave': if (id !== null) world.dungeons.leave(id, now); break;
+      case 'rogueSync': if (id !== null) world.dungeons.syncRogue(id); break;
+      case 'rogueEnter': if (id !== null) world.dungeons.enterRogue(id, now); break;
+      case 'rogueLeave': if (id !== null) world.dungeons.leaveRogue(id, now); break;
+      case 'rogueChoice': if (id !== null) world.dungeons.chooseRogue(id, msg.choice, now); break;
+      case 'rogueCosmetic': if (id !== null) world.dungeons.setRogueCosmetic(id, msg.slot, msg.id); break;
       case 'chatSend':
         // 预览没有账号库：私聊查不到收件人，其余频道照常投递。
         if (id !== null) void world.chat.send(id, id, msg, now, async () => undefined);

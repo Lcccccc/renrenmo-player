@@ -53,6 +53,7 @@ export class VisibilityManager {
   }
 
   canSee(p: Player, e: Entity): boolean {
+    if ((p.trialId ?? null) !== (e.trialId ?? null)) return false;
     return e.kind !== 'drop' || !e.persistent?.ownerOnly || e.persistent.ownerId === p.characterId;
   }
 
@@ -82,7 +83,7 @@ export class VisibilityManager {
     if (cell === undefined) return out;
     for (const c of this.aoi.neighbors(cell)) {
       const players = this.playersByCell[c];
-      if (players?.size) for (const p of players) if (!p.dead) out.push(p);
+      if (players?.size) for (const p of players) if (!p.dead && p.trialId === m.trialId) out.push(p);
     }
     return out;
   }

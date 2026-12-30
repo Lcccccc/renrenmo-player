@@ -303,21 +303,24 @@
     {
       "id": "ancientDragon",
       "output": "monster_ancientDragon.glb",
-      "input": "Ultimate Monsters/Flying/glTF/Dragon_Evolved.gltf",
-      "inputSha256": "39ba6ea24b5f27acf68bbf4c19fe80ba070dbec167ff14bbe933453303426f5c",
-      "source": "怪物/飞行/Dragon_Evolved.glb",
-      "sourceSha256": "347f5570219a9f180b575a85bd1fd383dd9f219d16a1bbfe9f46b35488713ea1",
+      "origin": "generated",
+      "generator": "tools/models/build-rift-dragon.mjs",
+      "generatorSha256": "122aabb14fe098d9ebabb2c720f09d0bc8c2d580fec33fed622ef1f72c4a72a0",
       "license": "CC0-1.0",
       "clips": [
         "Idle",
         "Move",
+        "Walk",
         "Attack",
-        "Cast",
         "Hit",
+        "Cast",
         "Death"
       ],
-      "triangles": 7440,
-      "bytes": 404584
+      "triangles": 41748,
+      "bytes": 937896,
+      "nodes": 37,
+      "materials": 13,
+      "height": 4.32
     },
     {
       "id": "slimeRose",
@@ -414,21 +417,24 @@
     {
       "id": "dragonYoung",
       "output": "monster_dragonYoung.glb",
-      "input": "Ultimate Monsters/Flying/glTF/Dragon.gltf",
-      "inputSha256": "d219a29b5e928da26c24218a64284bbf999b88484a508ac6c01e0edad9f1f56c",
-      "source": "怪物/飞行/Dragon.glb",
-      "sourceSha256": "40e18479a5db5bfa0951893158ad4ce7f5c57361d3d88cde3ba7280e0628d321",
+      "origin": "generated",
+      "generator": "tools/models/build-rift-dragon.mjs",
+      "generatorSha256": "122aabb14fe098d9ebabb2c720f09d0bc8c2d580fec33fed622ef1f72c4a72a0",
       "license": "CC0-1.0",
       "clips": [
         "Idle",
         "Move",
+        "Walk",
         "Attack",
-        "Cast",
         "Hit",
+        "Cast",
         "Death"
       ],
-      "triangles": 4562,
-      "bytes": 195956
+      "triangles": 41748,
+      "bytes": 937896,
+      "nodes": 37,
+      "materials": 13,
+      "height": 3.76
     },
     {
       "id": "contractStand",

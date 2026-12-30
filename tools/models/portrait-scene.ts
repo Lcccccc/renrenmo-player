@@ -64,13 +64,22 @@ async function renderMonsterPortrait(kind: keyof typeof PORTRAIT_SETTINGS, level
       const indices = object.geometry.getAttribute('skinIndex'), weights = object.geometry.getAttribute('skinWeight');
       for (let i = 0; i < positions.count; i++) {
         if (settings.focus.length) {
-          if (!(object instanceof THREE.SkinnedMesh) || !indices || !weights) continue;
-          let weight = 0;
-          for (let channel = 0; channel < 4; channel++) {
-            const bone = object.skeleton.bones[indices.getComponent(i, channel)];
-            if (bone && settings.focus.includes(bone.name)) weight += weights.getComponent(i, channel);
+          if (!(object instanceof THREE.SkinnedMesh) || !indices || !weights) {
+            // 刚性节点模型（如裂隙古龙）没有蒙皮权重，取景挂点按节点层级筛选其自身与后代网格。
+            let node: THREE.Object3D | null = object, inFocus = false;
+            while (node && node !== model) {
+              if (settings.focus.includes(node.name)) { inFocus = true; break; }
+              node = node.parent;
+            }
+            if (!inFocus) continue;
+          } else {
+            let weight = 0;
+            for (let channel = 0; channel < 4; channel++) {
+              const bone = object.skeleton.bones[indices.getComponent(i, channel)];
+              if (bone && settings.focus.includes(bone.name)) weight += weights.getComponent(i, channel);
+            }
+            if (weight < .35) continue;
           }
-          if (weight < .35) continue;
         }
         points.push(object.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(object.matrixWorld));
       }

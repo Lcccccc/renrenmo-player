@@ -2,7 +2,8 @@ import { MilitaryPanel } from './militaryPanel';
 import { FestivalPanel } from './festivalPanel';
 import { DailyPanel } from './dailyPanel';
 import { PlatformPanel } from './platformPanel';
-import { FESTIVAL_ERRORS, MOUNT_SPEED_FACTOR, RUNE_IDS, runeName, parseRuneId, killPoints, withinMilitaryLevelGap, MILITARY_RANKS, MILITARY_TITLES, type MilitaryBadge } from '@mmo/shared';
+import { DungeonPanel } from './dungeonPanel';
+import { DUNGEON_ERRORS, FESTIVAL_ERRORS, MOUNT_SPEED_FACTOR, ROGUE_ERRORS, RUNE_IDS, runeName, parseRuneId, killPoints, withinMilitaryLevelGap, MILITARY_RANKS, MILITARY_TITLES, type MilitaryBadge } from '@mmo/shared';
 import { threatMeter } from './threatMeter';
 import { MageEffects } from './mageEffects';
 import { SkillRangePreview } from './skillRangePreview';
@@ -41,7 +42,7 @@ import {
   PLAYER_RESPAWN_MS,
   POTION_COOLDOWN_MS,
   runningJumpWaypoint,
-  sameAppearance,
+  sameBaseAppearance,
   SKILLS,
   STATE_DEAD,
   STATE_MOVING,
@@ -323,6 +324,9 @@ export class Game {
   private readonly festival: FestivalPanel;
   private readonly daily: DailyPanel;
   private readonly platform: PlatformPanel;
+  private readonly dungeon: DungeonPanel;
+  private gateHudActive = false;
+  private rogueHudActive = false;
   private festivalWorldSparks = 0;
   private selfFrame: FrameId | null = null;
   private selfTitle: TitleId | null = null;
@@ -466,6 +470,10 @@ export class Game {
     hud.onDaily = () => this.daily.show();
     this.platform = new PlatformPanel(hud, msg => net.send(msg), () => this.lastBag);
     hud.onPlatform = page => this.platform.show(page);
+    this.dungeon = new DungeonPanel(hud, msg => net.send(msg));
+    this.dungeon.onNotice = text => hud.setBanner(text);
+    hud.party.onDungeon = () => this.dungeon.toggle();
+    hud.onDungeonOpen = () => this.dungeon.show();
     hud.onSelectFrame = on => net.send({ t: 'festival', op: 'selectFrame', a: on ? 1 : 0 });
     hud.onSelectTitle = title => net.send({ t: 'festival', op: 'selectTitle', a: title === 'newyear' ? 1 : title === 'river' ? 2 : 0 });
     hud.onMount = on => net.send({ t: 'mount', on });
@@ -1148,8 +1156,9 @@ export class Game {
         this.telegraphs.set(msg.id, msg.cast);
         if (msg.cast) {
           this.viewOf(msg.id)?.cast(msg.cast.yaw);
+          const cue: Cue = msg.cast.skill === 'chains' ? 'channel' : msg.cast.skill === 'summon' ? 'roar' : msg.cast.skill;
           if (msg.cast.resolvesAt > this.net.serverNow())
-            this.playAt(msg.cast.skill,msg.cast.x,msg.cast.z,false,'warning-' + msg.id);
+            this.playAt(cue, msg.cast.x, msg.cast.z, false, 'warning-' + msg.id);
         } else this.sound.cancel('warning-' + msg.id);
         break;
       case 'bossStatus':
@@ -1158,6 +1167,50 @@ export class Game {
         this.updateBossStatus();
         if (msg.notice) this.interactions.systemNotice(msg.notice.text);
         break;
+      case 'dungeonState': {
+        const teleport = msg.info.teleport;
+        this.gateHudActive = !!msg.info.session;
+        this.dungeon.setState(msg.info);
+        if (this.gateHudActive) this.hud.setDungeonHud(msg.info.session ?? null);
+        else if (!this.rogueHudActive) this.hud.setDungeonHud(null);
+        if (msg.info.session?.notice) this.interactions.systemNotice(msg.info.session.notice);
+        if (teleport) {
+          if (this.selectedId || this.targeting.targetId) this.clearTarget(true, 'stop');
+          this.local.stopMovement();
+          this.local.place(teleport.x, teleport.z);
+          this.moveGoal = null; this.jumpInput = 'none'; this.directionalInput = undefined;
+          this.keyboardGoal = this.keyboardDirection = null;
+          this.relics.interrupt(); this.quest?.interrupt(); this.interactions.close();
+        }
+        break;
+      }
+      case 'dungeonError': {
+        this.dungeon.error(msg.reason);
+        this.hud.setBanner(DUNGEON_ERRORS[msg.reason] ?? '副本操作没有成功。');
+        break;
+      }
+      case 'rogueState': {
+        const teleport = msg.info.teleport;
+        this.rogueHudActive = !!msg.info.session;
+        this.dungeon.setRogueState(msg.info);
+        if (this.rogueHudActive) this.hud.setRogueHud(msg.info.session ?? null);
+        else if (!this.gateHudActive) this.hud.setRogueHud(null);
+        if (msg.info.session?.notice) this.interactions.systemNotice(msg.info.session.notice);
+        if (teleport) {
+          if (this.selectedId || this.targeting.targetId) this.clearTarget(true, 'stop');
+          this.local.stopMovement();
+          this.local.place(teleport.x, teleport.z);
+          this.moveGoal = null; this.jumpInput = 'none'; this.directionalInput = undefined;
+          this.keyboardGoal = this.keyboardDirection = null;
+          this.relics.interrupt(); this.quest?.interrupt(); this.interactions.close();
+        }
+        break;
+      }
+      case 'rogueError': {
+        this.dungeon.error(msg.reason, true);
+        this.hud.setBanner(ROGUE_ERRORS[msg.reason] ?? '戏台操作没有成功。');
+        break;
+      }
       case 'equipment': {
         const view = this.viewOf(msg.id);
         if (!view) break;
@@ -1254,6 +1307,7 @@ export class Game {
     this.daily?.dispose();
     this.hud.setDailyNotice(false);
     this.platform?.dispose();
+    this.dungeon?.dispose();
     this.lastBag = null;
     this.festivalWorldSparks = 0;
     this.selfMount = null;
@@ -1458,7 +1512,7 @@ export class Game {
     if (!view) return;
     view.setAppearance(appearance);
     if (id === this.selfId) {
-      const changed = !sameAppearance(this.selfAppearance, appearance);
+      const changed = !sameBaseAppearance(this.selfAppearance, appearance);
       this.selfAppearance = { ...appearance };
       if (changed) this.appearanceRetryAt = performance.now() + APPEARANCE_CHANGE_COOLDOWN_MS;
       if (this.selfName && this.selfFaction) {

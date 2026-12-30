@@ -102,7 +102,41 @@ describe('狼与蛮牛的正式皮肤素材', () => {
     });
   }
 
-  it('八个物种和六个新增形态共用 8 MiB 下载预算，所有形态均保留原骨骼动作', () => {
+  it('裂隙古龙与幼龙使用程序化刚性节点模型，保留完整动作和头部取景节点', () => {
+    for (const id of ['ancientDragon', 'dragonYoung']) {
+      const { bytes, json } = read(id);
+      const asset = manifest.assets.find((entry: { id: string }) => entry.id === id);
+      expect(asset.bytes).toBe(bytes.length);
+      expect(asset.origin).toBe('generated');
+      expect(asset.triangles).toBe(41748);
+      expect(asset.generatorSha256).toBe(createHash('sha256').update(fs.readFileSync(new URL('../../../tools/models/build-rift-dragon.mjs', import.meta.url))).digest('hex'));
+      expect(json.nodes.some((node: { name?: string }) => node.name === 'Head')).toBe(true);
+      expect(json.skins ?? []).toHaveLength(0);
+      expect(json.materials.every((m: { extras?: { creatureSkin?: number } }) => !m.extras?.creatureSkin)).toBe(true);
+      expect(json.animations.map((a: { name: string }) => a.name)).toEqual(['Idle', 'Move', 'Walk', 'Attack', 'Hit', 'Cast', 'Death']);
+      for (const animation of json.animations) {
+        expect(animation.channels.length).toBeGreaterThan(0);
+        for (const channel of animation.channels) {
+          expect(json.nodes[channel.target.node]).toBeDefined();
+          const sampler = animation.samplers[channel.sampler];
+          expect(json.accessors[sampler.output].count).toBe(json.accessors[sampler.input].count);
+        }
+      }
+      for (const mesh of json.meshes) for (const part of mesh.primitives) {
+        const attributes = Object.keys(part.attributes).sort();
+        expect(attributes).toContain('NORMAL');
+        expect(attributes).toContain('POSITION');
+        if (attributes.includes('TEXCOORD_0')) {
+          expect(json.accessors[part.attributes.TEXCOORD_0].count).toBe(json.accessors[part.attributes.POSITION].count);
+        }
+        expect(json.accessors[part.attributes.POSITION].count).toBe(json.accessors[part.attributes.NORMAL].count);
+      }
+      expect(json.textures?.length ?? 0).toBeGreaterThanOrEqual(3);
+      expect(json.images?.length ?? 0).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('十四个物种和六个新增形态共用 8 MiB 下载预算，所有形态均保留原骨骼动作', () => {
     const creatures = manifest.assets.filter((entry: { id: string }) => entry.id !== 'contractStand');
     expect(creatures).toHaveLength(14);
     let total = 0;
@@ -110,7 +144,11 @@ describe('狼与蛮牛的正式皮肤素材', () => {
       const { bytes, json } = read(asset.id);
       total += bytes.length;
       expect(asset.bytes).toBe(bytes.length);
-      expect(json.skins.length).toBeGreaterThan(0);
+      if (asset.id === 'ancientDragon' || asset.id === 'dragonYoung') {
+        expect(json.skins ?? []).toHaveLength(0);
+      } else {
+        expect(json.skins.length).toBeGreaterThan(0);
+      }
       expect(json.animations.map((a: { name: string }) => a.name)).toEqual(expect.arrayContaining(['Idle', 'Move', 'Attack', 'Hit', 'Death']));
       if (asset.id !== 'wolf' && asset.id !== 'bull') {
         expect(asset.skin).toBeUndefined();

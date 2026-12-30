@@ -752,6 +752,30 @@ async function main(): Promise<void> {
         case 'lootMode':
           if (client.player) world.party(client.player.playerId, msg, now);
           break;
+        case 'dungeonSync':
+          if (client.player) world.dungeons.sync(client.player.playerId);
+          break;
+        case 'dungeonEnter':
+          if (client.player) world.dungeons.enter(client.player.playerId, msg.difficulty, now);
+          break;
+        case 'dungeonLeave':
+          if (client.player) world.dungeons.leave(client.player.playerId, now);
+          break;
+        case 'rogueSync':
+          if (client.player) world.dungeons.syncRogue(client.player.playerId);
+          break;
+        case 'rogueEnter':
+          if (client.player) world.dungeons.enterRogue(client.player.playerId, now);
+          break;
+        case 'rogueLeave':
+          if (client.player) world.dungeons.leaveRogue(client.player.playerId, now);
+          break;
+        case 'rogueChoice':
+          if (client.player) world.dungeons.chooseRogue(client.player.playerId, msg.choice, now);
+          break;
+        case 'rogueCosmetic':
+          if (client.player) world.dungeons.setRogueCosmetic(client.player.playerId, msg.slot, msg.id);
+          break;
         case 'chatSend':
           if (client.player) {
             const start = performance.now();
